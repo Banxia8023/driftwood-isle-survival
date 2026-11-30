@@ -65,7 +65,7 @@ function gatherNear(state, kind, hits) {
 function stageDay(state) {
   setCycleTime(state, 34);
   state.selected = 'axe';
-  gatherNear(state, 'tree', 2);
+  gatherNear(state, 'tree', 3);
   gatherNear(state, 'bush', 1);
   runSteps(state, 24);
   return { screen: SCREEN_PLAY, best: 0 };
