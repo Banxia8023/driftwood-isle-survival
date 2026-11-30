@@ -59,14 +59,12 @@ function runShot(name) {
   const scene = stageShot(name, state);
   state.best = readBest();
   state.objectiveText = objective(state);
-  let painted = 0;
-  function paint() {
-    renderer.draw(state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
+  // Paint synchronously, twice, right here: a headless screenshot can be
+  // taken as soon as the page loads, before any animation frame is due, so
+  // the frame must already be on the canvas when the module finishes.
+  renderer.draw(state, scene.screen, scene.best);
+  renderer.draw(state, scene.screen, scene.best);
+  window.__shotReady = true;
 }
 
 function runGame() {
