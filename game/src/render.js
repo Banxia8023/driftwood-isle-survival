@@ -6,6 +6,7 @@
 import {
   BUILD,
   CAMPFIRE,
+  CYCLE_TOTAL,
   FIELD,
   FONT,
   HOTBAR,
@@ -56,7 +57,9 @@ export function createRenderer(canvas) {
   }
 
   function toScreen(v, wx, wy) {
-    return { x: (wx - v.camX) * v.scale, y: (wy - v.camY) * v.scale };
+    // Logical FIELD coordinates: draw() scales the context, so callers must
+    // not scale again.
+    return { x: wx - v.camX, y: wy - v.camY };
   }
 
   function drawTerrain(state, v) {
@@ -388,7 +391,7 @@ export function createRenderer(canvas) {
 
   function drawFloaters(state, v) {
     ctx.textAlign = 'center';
-    ctx.font = `bold ${14 * v.scale}px ${FONT}`;
+    ctx.font = `bold 14px ${FONT}`;
     for (const f of state.floaters) {
       const p = toScreen(v, f.x, f.y);
       ctx.globalAlpha = Math.max(0, Math.min(1, f.life / 0.6));
@@ -403,7 +406,7 @@ export function createRenderer(canvas) {
     const darkness = darknessAt(state.cycleTime);
     if (darkness <= 0) return;
     ctx.fillStyle = `rgba(8, 14, 34, ${0.72 * darkness})`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.globalCompositeOperation = 'lighter';
     const lights = [];
     for (const s of state.structures) {
@@ -412,8 +415,8 @@ export function createRenderer(canvas) {
     }
     lights.push({ x: state.player.x, y: state.player.y, r: 90 });
     for (const light of lights) {
-      const p = toScreen(v, light.x, light.y);
-      const r = light.r * v.scale;
+      const p = { x: light.x - v.camX, y: light.y - v.camY };
+      const r = light.r;
       const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, r);
       g.addColorStop(0, `rgba(255, 176, 80, ${0.5 * darkness + 0.15})`);
       g.addColorStop(0.55, `rgba(255, 140, 50, ${0.22 * darkness + 0.06})`);
@@ -433,7 +436,7 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = alpha * darkness;
       ctx.fillStyle = '#ffe27a';
       ctx.beginPath();
-      ctx.arc((fx + drift) * v.scale, fy * v.scale, 1.8 * v.scale, 0, Math.PI * 2);
+      ctx.arc(fx + drift, fy, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -445,7 +448,7 @@ export function createRenderer(canvas) {
     ctx.fillStyle = color;
     ctx.fillRect(x + 1, y + 1, Math.max(0, (w - 2) * clamp(frac, 0, 1)), h - 2);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `bold ${11 * (canvas.width / FIELD.width)}px ${FONT}`;
+    ctx.font = `bold 11px ${FONT}`;
     ctx.textAlign = 'left';
     ctx.fillText(label, x + 5, y + h - 4);
   }
@@ -459,81 +462,82 @@ export function createRenderer(canvas) {
   }
 
   function drawHud(state, v) {
-    const s = canvas.width / FIELD.width;
+    // All coordinates here are logical FIELD units: draw() already scales
+    // the context by the device pixel ratio, so no manual scaling here.
     const pl = state.player;
     const phase = phaseAt(state.cycleTime);
     const darkness = darknessAt(state.cycleTime);
 
     // Top-left: day, phase and the cycle dial.
-    panel(12 * s, 12 * s, 218 * s, 64 * s);
+    panel(12, 12, 218, 64);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `bold ${19 * s}px ${FONT}`;
+    ctx.font = `bold 19px ${FONT}`;
     ctx.textAlign = 'left';
-    ctx.fillText(`Day ${state.day} — ${phase}`, 24 * s, 36 * s);
-    ctx.font = `${13 * s}px ${FONT}`;
+    ctx.fillText(`Day ${state.day} — ${phase}`, 24, 36);
+    ctx.font = `13px ${FONT}`;
     ctx.fillStyle = PALETTE.muted;
-    ctx.fillText(`Score ${state.score} · Best ${state.best}`, 24 * s, 58 * s);
+    ctx.fillText(`Score ${state.score} · Best ${state.best}`, 24, 58);
     // Dial: a small sun/moon arc for the cycle.
-    const dialX = 208 * s;
-    const dialY = 40 * s;
-    const dialR = 15 * s;
+    const dialX = 208;
+    const dialY = 40;
+    const dialR = 15;
     ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-    ctx.lineWidth = 2 * s;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(dialX, dialY, dialR, 0, Math.PI * 2);
     ctx.stroke();
     const ang = (state.cycleTime / CYCLE_TOTAL) * Math.PI * 2 - Math.PI / 2;
     ctx.fillStyle = darkness > 0.5 ? '#e8e4d0' : '#ffd54a';
     ctx.beginPath();
-    ctx.arc(dialX + Math.cos(ang) * dialR, dialY + Math.sin(ang) * dialR, 5 * s, 0, Math.PI * 2);
+    ctx.arc(dialX + Math.cos(ang) * dialR, dialY + Math.sin(ang) * dialR, 5, 0, Math.PI * 2);
     ctx.fill();
 
     // Top-right: vitals.
-    const bw = 210 * s;
-    const bx = FIELD.width * s - bw - 12 * s;
-    panel(bx, 12 * s, bw, 64 * s);
-    bar(bx + 8 * s, 20 * s, bw - 16 * s, 13 * s, pl.health / PLAYER.maxHealth, PALETTE.health, `HP ${Math.ceil(pl.health)}`);
-    bar(bx + 8 * s, 37 * s, bw - 16 * s, 13 * s, pl.hunger / PLAYER.maxHunger, PALETTE.hunger, `Food ${Math.ceil(pl.hunger)}`);
-    bar(bx + 8 * s, 54 * s, bw - 16 * s, 13 * s, pl.stamina / PLAYER.maxStamina, PALETTE.stamina, `Energy ${Math.ceil(pl.stamina)}`);
+    const bw = 210;
+    const bx = FIELD.width - bw - 12;
+    panel(bx, 12, bw, 64);
+    bar(bx + 8, 20, bw - 16, 13, pl.health / PLAYER.maxHealth, PALETTE.health, `HP ${Math.ceil(pl.health)}`);
+    bar(bx + 8, 37, bw - 16, 13, pl.hunger / PLAYER.maxHunger, PALETTE.hunger, `Food ${Math.ceil(pl.hunger)}`);
+    bar(bx + 8, 54, bw - 16, 13, pl.stamina / PLAYER.maxStamina, PALETTE.stamina, `Energy ${Math.ceil(pl.stamina)}`);
 
     // Inventory strip under the day panel.
     const inv = state.inventory;
-    panel(12 * s, 84 * s, 218 * s, 26 * s);
+    panel(12, 84, 218, 26);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `${13 * s}px ${FONT}`;
-    ctx.fillText(`Wood ${inv.wood} · Stone ${inv.stone} · Fiber ${inv.fiber} · Berries ${inv.berries} · Meat ${inv.meat}`, 22 * s, 102 * s);
+    ctx.font = `13px ${FONT}`;
+    ctx.fillText(`Wood ${inv.wood} · Stone ${inv.stone} · Fiber ${inv.fiber} · Berries ${inv.berries} · Meat ${inv.meat}`, 22, 102);
 
     // Objective pill, top centre.
     const obj = state.objectiveText || '';
     if (obj) {
-      ctx.font = `${14 * s}px ${FONT}`;
-      const w = ctx.measureText(obj).width + 28 * s;
-      panel((FIELD.width * s - w) / 2, 12 * s, w, 26 * s);
+      ctx.font = `14px ${FONT}`;
+      const w = ctx.measureText(obj).width + 28;
+      panel((FIELD.width - w) / 2, 12, w, 26);
       ctx.fillStyle = '#ffe9b0';
       ctx.textAlign = 'center';
-      ctx.fillText(obj, FIELD.width * s / 2, 30 * s);
+      ctx.fillText(obj, FIELD.width / 2, 30);
       ctx.textAlign = 'left';
     }
 
     // Message toast.
     if (state.messageTime > 0 && state.message) {
       ctx.globalAlpha = Math.min(1, state.messageTime);
-      ctx.font = `bold ${14 * s}px ${FONT}`;
-      const w = ctx.measureText(state.message).width + 28 * s;
-      panel((FIELD.width * s - w) / 2, 46 * s, w, 26 * s);
+      ctx.font = `bold 14px ${FONT}`;
+      const w = ctx.measureText(state.message).width + 28;
+      panel((FIELD.width - w) / 2, 46, w, 26);
       ctx.fillStyle = PALETTE.text;
       ctx.textAlign = 'center';
-      ctx.fillText(state.message, FIELD.width * s / 2, 64 * s);
+      ctx.fillText(state.message, FIELD.width / 2, 64);
       ctx.textAlign = 'left';
       ctx.globalAlpha = 1;
     }
 
     // Hotbar along the bottom.
-    const slot = 86 * s;
-    const gap = 8 * s;
+    const slot = 86;
+    const gap = 8;
     const total = HOTBAR.length * slot + (HOTBAR.length - 1) * gap;
-    let hx = (FIELD.width * s - total) / 2;
-    const hy = FIELD.height * s - slot - 12 * s;
+    let hx = (FIELD.width - total) / 2;
+    const hy = FIELD.height - slot - 12;
     HOTBAR.forEach((item, i) => {
       const selected = state.selected === item.id;
       ctx.fillStyle = selected ? 'rgba(255, 213, 74, 0.28)' : PALETTE.panel;
@@ -542,10 +546,10 @@ export function createRenderer(canvas) {
       ctx.lineWidth = selected ? 2 : 1;
       ctx.strokeRect(hx + 0.5, hy + 0.5, slot - 1, slot - 1);
       ctx.fillStyle = PALETTE.text;
-      ctx.font = `bold ${13 * s}px ${FONT}`;
+      ctx.font = `bold 13px ${FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText(item.label, hx + slot / 2, hy + 22 * s);
-      ctx.font = `${11 * s}px ${FONT}`;
+      ctx.fillText(item.label, hx + slot / 2, hy + 22);
+      ctx.font = `11px ${FONT}`;
       ctx.fillStyle = PALETTE.muted;
       const count =
         item.id === 'berries'
@@ -553,11 +557,11 @@ export function createRenderer(canvas) {
           : BUILD[item.id]
             ? Object.entries(BUILD[item.id].cost).map(([k, n]) => `${n} ${k}`).join(' + ')
             : item.hint;
-      ctx.fillText(count, hx + slot / 2, hy + 40 * s);
+      ctx.fillText(count, hx + slot / 2, hy + 40);
       ctx.fillStyle = PALETTE.muted;
-      ctx.font = `${11 * s}px ${FONT}`;
+      ctx.font = `11px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(item.key, hx + 6 * s, hy + 14 * s);
+      ctx.fillText(item.key, hx + 6, hy + 14);
       hx += slot + gap;
     });
     ctx.textAlign = 'left';
@@ -565,16 +569,15 @@ export function createRenderer(canvas) {
 
   function drawTitle(state, v) {
     ctx.fillStyle = 'rgba(6, 10, 20, 0.72)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const s = canvas.width / FIELD.width;
+    ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffd54a';
-    ctx.font = `bold ${64 * s}px ${FONT}`;
-    ctx.fillText('DRIFTWOOD ISLE', FIELD.width * s / 2, 190 * s);
+    ctx.font = `bold 64px ${FONT}`;
+    ctx.fillText('DRIFTWOOD ISLE', FIELD.width / 2, 190);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `${21 * s}px ${FONT}`;
-    ctx.fillText('Gather by day. Build by dusk. Survive the night.', FIELD.width * s / 2, 232 * s);
-    ctx.font = `${16 * s}px ${FONT}`;
+    ctx.font = `21px ${FONT}`;
+    ctx.fillText('Gather by day. Build by dusk. Survive the night.', FIELD.width / 2, 232);
+    ctx.font = `16px ${FONT}`;
     ctx.fillStyle = PALETTE.muted;
     const lines = [
       'WASD / Arrows — move      Shift — sprint      Mouse — chop, mine, fight, build',
@@ -582,60 +585,58 @@ export function createRenderer(canvas) {
       'Chop trees for wood, crack rocks for stone, pick berries to eat.',
       'Raise a campfire before dark: its light heals you and holds the wolves back.',
     ];
-    lines.forEach((line, i) => ctx.fillText(line, FIELD.width * s / 2, 292 * s + i * 28 * s));
+    lines.forEach((line, i) => ctx.fillText(line, FIELD.width / 2, 292 + i * 28));
     if (state.best > 0) {
       ctx.fillStyle = '#ffd54a';
-      ctx.font = `bold ${16 * s}px ${FONT}`;
-      ctx.fillText(`Best run: ${state.best} days`, FIELD.width * s / 2, 292 * s + 4 * 28 * s + 12 * s);
+      ctx.font = `bold 16px ${FONT}`;
+      ctx.fillText(`Best run: ${state.best} days`, FIELD.width / 2, 292 + 4 * 28 + 12);
     }
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `bold ${20 * s}px ${FONT}`;
+    ctx.font = `bold 20px ${FONT}`;
     const pulse = 0.65 + 0.35 * Math.sin(state.animTime * 3);
     ctx.globalAlpha = pulse;
-    ctx.fillText('Press SPACE or click to begin', FIELD.width * s / 2, 480 * s);
+    ctx.fillText('Press SPACE or click to begin', FIELD.width / 2, 480);
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
   }
 
   function drawPaused(state, v) {
     ctx.fillStyle = 'rgba(6, 10, 20, 0.6)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const s = canvas.width / FIELD.width;
+    ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `bold ${44 * s}px ${FONT}`;
-    ctx.fillText('Paused', FIELD.width * s / 2, 330 * s);
-    ctx.font = `${18 * s}px ${FONT}`;
+    ctx.font = `bold 44px ${FONT}`;
+    ctx.fillText('Paused', FIELD.width / 2, 330);
+    ctx.font = `18px ${FONT}`;
     ctx.fillStyle = PALETTE.muted;
-    ctx.fillText('Press P or Space to keep playing', FIELD.width * s / 2, 368 * s);
+    ctx.fillText('Press P or Space to keep playing', FIELD.width / 2, 368);
     ctx.textAlign = 'left';
   }
 
   function drawOver(state, v) {
     ctx.fillStyle = 'rgba(10, 6, 8, 0.78)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const s = canvas.width / FIELD.width;
+    ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e5534b';
-    ctx.font = `bold ${52 * s}px ${FONT}`;
-    ctx.fillText('YOU DID NOT SURVIVE', FIELD.width * s / 2, 250 * s);
+    ctx.font = `bold 52px ${FONT}`;
+    ctx.fillText('YOU DID NOT SURVIVE', FIELD.width / 2, 250);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `${21 * s}px ${FONT}`;
-    ctx.fillText(state.overReason || '', FIELD.width * s / 2, 292 * s);
-    ctx.font = `${19 * s}px ${FONT}`;
+    ctx.font = `21px ${FONT}`;
+    ctx.fillText(state.overReason || '', FIELD.width / 2, 292);
+    ctx.font = `19px ${FONT}`;
     ctx.fillText(
       `Survived ${Math.max(0, state.day - 1)} day${state.day - 1 === 1 ? '' : 's'} · Score ${state.score} · Wolves beaten ${state.wolvesDown} · Built ${state.structuresBuilt}`,
-      FIELD.width * s / 2,
-      336 * s,
+      FIELD.width / 2,
+      336,
     );
     if (state.best > 0) {
       ctx.fillStyle = '#ffd54a';
-      ctx.fillText(`Best run: ${state.best} days`, FIELD.width * s / 2, 372 * s);
+      ctx.fillText(`Best run: ${state.best} days`, FIELD.width / 2, 372);
     }
     ctx.fillStyle = PALETTE.text;
     const pulse = 0.65 + 0.35 * Math.sin(state.animTime * 3);
     ctx.globalAlpha = pulse;
-    ctx.fillText('Press SPACE to try again', FIELD.width * s / 2, 430 * s);
+    ctx.fillText('Press SPACE to try again', FIELD.width / 2, 430);
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
   }
