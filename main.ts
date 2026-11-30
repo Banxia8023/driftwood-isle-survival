@@ -11,6 +11,7 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // Run it twice: the dossier it writes is byte-identical both times.
 
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,7 +46,9 @@ const caps: DossierCaps = {
 };
 
 try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  console.log(`dossier.json written (${dossier.length} bytes, sha256 ${createHash('sha256').update(dossier).digest('hex')})`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(refusalReport(out, caps, err));
