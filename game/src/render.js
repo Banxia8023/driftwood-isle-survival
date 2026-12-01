@@ -413,13 +413,13 @@ export function createRenderer(canvas) {
       const spec = BUILD[s.kind];
       if (spec && spec.light > 0) lights.push({ x: s.x, y: s.y, r: spec.light });
     }
-    lights.push({ x: state.player.x, y: state.player.y, r: 90 });
+    lights.push({ x: state.player.x, y: state.player.y, r: 60 });
     for (const light of lights) {
       const p = { x: light.x - v.camX, y: light.y - v.camY };
       const r = light.r;
       const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, r);
-      g.addColorStop(0, `rgba(255, 176, 80, ${0.5 * darkness + 0.15})`);
-      g.addColorStop(0.55, `rgba(255, 140, 50, ${0.22 * darkness + 0.06})`);
+      g.addColorStop(0, `rgba(255, 176, 80, ${0.32 * darkness + 0.12})`);
+      g.addColorStop(0.55, `rgba(255, 140, 50, ${0.15 * darkness + 0.05})`);
       g.addColorStop(1, 'rgba(255, 140, 50, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -533,7 +533,7 @@ export function createRenderer(canvas) {
     }
 
     // Hotbar along the bottom.
-    const slot = 86;
+    const slot = 100;
     const gap = 8;
     const total = HOTBAR.length * slot + (HOTBAR.length - 1) * gap;
     let hx = (FIELD.width - total) / 2;
@@ -549,7 +549,7 @@ export function createRenderer(canvas) {
       ctx.font = `bold 13px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.fillText(item.label, hx + slot / 2, hy + 22);
-      ctx.font = `11px ${FONT}`;
+      ctx.font = `10px ${FONT}`;
       ctx.fillStyle = PALETTE.muted;
       const count =
         item.id === 'berries'
