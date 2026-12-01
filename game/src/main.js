@@ -59,12 +59,18 @@ function runShot(name) {
   const scene = stageShot(name, state);
   state.best = readBest();
   state.objectiveText = objective(state);
-  // Paint synchronously, twice, right here: a headless screenshot can be
-  // taken as soon as the page loads, before any animation frame is due, so
-  // the frame must already be on the canvas when the module finishes.
-  renderer.draw(state, scene.screen, scene.best);
+  // Paint synchronously right here, then keep repainting on animation
+  // frames: the canvas is only shown once the compositor presents a frame,
+  // and a headless screenshot can arrive before any frame is due, so the
+  // frame must be painted early and presented often. Every repaint draws
+  // the same fixed state, so the pixels stay identical.
   renderer.draw(state, scene.screen, scene.best);
   window.__shotReady = true;
+  function repaint() {
+    renderer.draw(state, scene.screen, scene.best);
+    requestAnimationFrame(repaint);
+  }
+  requestAnimationFrame(repaint);
 }
 
 function runGame() {
