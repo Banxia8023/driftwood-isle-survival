@@ -500,12 +500,14 @@ export function createRenderer(canvas) {
     bar(bx + 8, 37, bw - 16, 13, pl.hunger / PLAYER.maxHunger, PALETTE.hunger, `Food ${Math.ceil(pl.hunger)}`);
     bar(bx + 8, 54, bw - 16, 13, pl.stamina / PLAYER.maxStamina, PALETTE.stamina, `Energy ${Math.ceil(pl.stamina)}`);
 
-    // Inventory strip under the day panel.
+    // Inventory strip under the day panel: size the panel to the measured
+    // text so it never spills onto the terrain.
     const inv = state.inventory;
-    panel(12, 84, 218, 26);
-    ctx.fillStyle = PALETTE.text;
+    const invText = `Wood ${inv.wood} · Stone ${inv.stone} · Fiber ${inv.fiber} · Berries ${inv.berries} · Meat ${inv.meat}`;
     ctx.font = `13px ${FONT}`;
-    ctx.fillText(`Wood ${inv.wood} · Stone ${inv.stone} · Fiber ${inv.fiber} · Berries ${inv.berries} · Meat ${inv.meat}`, 22, 102);
+    panel(12, 84, ctx.measureText(invText).width + 22, 26);
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText(invText, 22, 102);
 
     // Objective pill, top centre.
     const obj = state.objectiveText || '';
