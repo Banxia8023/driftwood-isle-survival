@@ -74,7 +74,7 @@ function stageDay(state) {
 function stageGather(state) {
   setCycleTime(state, 62);
   state.selected = 'axe';
-  gatherNear(state, 'tree', 1);
+  gatherNear(state, 'tree', 3);
   runSteps(state, 5);
   return { screen: SCREEN_PLAY, best: 0 };
 }
