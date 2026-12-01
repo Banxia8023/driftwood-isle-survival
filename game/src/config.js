@@ -84,7 +84,7 @@ export const BUILD = {
 
 /** Hotbar slots, in order: the tool, what it does, and its key. */
 export const HOTBAR = [
-  { id: 'axe', label: 'Axe', key: '1', hint: 'Chop · mine · fight' },
+  { id: 'axe', label: 'Axe', key: '1', hint: 'Chop · fight' },
   { id: 'campfire', label: 'Campfire', key: '2', hint: 'Warmth · light · heal' },
   { id: 'wall', label: 'Log Wall', key: '3', hint: 'Blocks wolves' },
   { id: 'workbench', label: 'Workbench', key: '4', hint: 'Crafting post' },
@@ -120,8 +120,8 @@ export const PALETTE = {
   fiber: '#c9b458',
   player: '#e8b64c',
   playerDark: '#8a5a2b',
-  wolf: '#4a4a52',
-  wolfDark: '#33333a',
+  wolf: '#5d5d6a',
+  wolfDark: '#43434e',
   wolfEye: '#ffb02e',
   fireCore: '#ffd54a',
   fireMid: '#ff8f2e',
