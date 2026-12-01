@@ -84,8 +84,10 @@ function stageNight(state) {
   state.selected = 'axe';
   grant(state, { wood: 12, stone: 8, fiber: 4 });
   buildNear(state, 'campfire', [[2, 0], [1, 1], [2, 1], [1, -1], [0, 2]]);
-  buildNear(state, 'wall', [[2, 1], [3, 0], [2, -1], [1, 2], [3, 1]]);
-  buildNear(state, 'torch', [[-1, 0], [0, -1], [-1, 1], [1, 0]]);
+  buildNear(state, 'wall', [[3, 1], [3, 0], [2, -1], [1, 2], [3, -1]]);
+  buildNear(state, 'torch', [[-2, -1], [-1, 0], [0, -1], [-1, 1]]);
+  // Step back from the fire so the player reads against the dark, facing the hunt.
+  teleport(state, state.player.x - 150, state.player.y - 20);
   state.wolvesSpawnedTonight = true;
   const px = state.player.x;
   const py = state.player.y;
@@ -100,11 +102,11 @@ function stageBase(state) {
   setCycleTime(state, 48);
   state.selected = 'axe';
   grant(state, { wood: 40, stone: 20, fiber: 10, berries: 6 });
-  buildNear(state, 'campfire', [[1, 0], [2, 0], [0, 1], [1, 1]]);
-  buildNear(state, 'workbench', [[-1, 0], [1, -1], [-2, 0], [0, -1]]);
-  buildNear(state, 'wall', [[2, 1], [2, 0], [2, -1], [1, 2], [0, 2], [-1, 2]]);
-  buildNear(state, 'wall', [[-2, 1], [-2, 0], [-2, -1], [-1, -2], [0, -2], [1, -2]]);
-  buildNear(state, 'torch', [[0, 1], [-1, 1], [1, 0], [0, -1]]);
+  buildNear(state, 'campfire', [[2, 0], [2, 1], [1, 1], [2, -1]]);
+  buildNear(state, 'workbench', [[-2, 0], [-2, -1], [-1, -1], [-2, 1]]);
+  buildNear(state, 'wall', [[2, 2], [3, 2], [2, -2], [1, 2]]);
+  buildNear(state, 'wall', [[-2, 2], [-3, 2], [-2, -2], [-1, 2]]);
+  buildNear(state, 'torch', [[0, -2], [-1, -2], [1, -2], [0, 2]]);
   runSteps(state, 30);
   return { screen: SCREEN_PLAY, best: 0 };
 }
